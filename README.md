@@ -43,7 +43,7 @@ The operations view is intended for government and traffic operations teams. It 
 - What speed, estimated queue, and traffic volume are associated with each segment?
 - What action could an operator review first?
 
-The current prototype applies simple rules to the slowest segments. It suggests reviewing signal coordination for heavy or severe congestion and checking merge flow at KR Puram. These are prompts for human review; the app does not send commands to field equipment.
+The current prototype applies simple rules to every heavy or severe segment. Each bottleneck card shows its current speed and estimated queue, whether speed is worsening or improving since the prior simulated interval, and nearby monitored segments to watch for possible spillback. It offers three options to review: coordinate signal timing with downstream capacity, check incident or lane-blockage reports, and assess a managed diversion after checking alternate-corridor capacity. KR Puram gets a merge-flow-specific option. These are prompts for human review; the app does not send commands to field equipment, and nearby-segment context is not a measured impact.
 
 A future version can rank bottlenecks by severity, persistence, queue estimate, and upstream/downstream context. Each recommendation should include its reason and supporting observations. A what-if view could compare candidate actions, but impact estimates should be labeled as simulations until validated against real outcomes.
 
@@ -115,7 +115,7 @@ A useful first data contract would include road segment ID, observation time, av
 - Prominent view selector for public and city operations modes.
 - Synthetic corridor conditions and schematic map.
 - Sample journey comparisons using synthetic values.
-- Rule-based operator suggestions for selected congestion cases.
+- Rule-based recommendations for every heavy or severe bottleneck, with trend, nearby-segment context, and three response options.
 - Controllable demo clock and random seed.
 
 ### Not implemented yet

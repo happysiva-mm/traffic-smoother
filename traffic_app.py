@@ -12,7 +12,7 @@ ROADS = [
 ("indiranagar","Indiranagar","Old Airport Road",590,355,33),("electronic","Electronic City","Hosur Road",100,530,28)]
 LINKS=[(0,1),(1,2),(2,3),(3,4),(4,5),(6,7),(7,3),(7,8),(0,9)]
 
-def state(seed,tick,start):
+def state(seed,tick,start,include_trend=True):
     rng=random.Random(seed+tick*7919); hour=(start.hour+tick//3)%24
     peak=1.0 if 8<=hour<=10 or 17<=hour<=20 else .45 if 11<=hour<=16 else .2
     rows=[]
@@ -23,12 +23,37 @@ def state(seed,tick,start):
         flow=int((1200+base*25)*(.65+peak*.55)+rng.randint(-100,100))
         rows.append({"id":key,"name":name,"corridor":corridor,"x":x,"y":y,"speed":speed,
                      "queue":max(0,int((45-speed)*flow/900)),"flow":flow,"level":level})
+    previous = state(seed,tick-1,start,False) if include_trend and tick > 0 else None
+    previous_by_id = {r["id"]: r for r in previous["roads"]} if previous else {}
+    for r in rows:
+        old = previous_by_id.get(r["id"])
+        change = round(r["speed"] - old["speed"],1) if old else 0.0
+        r["speed_change"] = change
+        r["trend"] = "worsening" if change <= -2 else "improving" if change >= 2 else "steady"
+    neighbors = {r["id"]: [] for r in rows}
+    for a,b in LINKS:
+        neighbors[rows[a]["id"]].append(rows[b]["id"])
+        neighbors[rows[b]["id"]].append(rows[a]["id"])
+    by_id = {r["id"]: r for r in rows}
     worst=sorted(rows,key=lambda r:r["speed"]); actions=[]
-    for r in worst[:3]:
-        if r["level"] in ("heavy","severe"):
-            action="Coordinate the next signal cycle with downstream capacity"
-            if r["id"]=="krpuram": action="Check merge flow and clear any blocked lane"
-            actions.append({"name":r["name"],"corridor":r["corridor"],"speed":r["speed"],"queue":r["queue"],"action":action})
+    for r in worst:
+        if r["level"] not in ("heavy","severe"):
+            continue
+        nearby = [by_id[key] for key in neighbors[r["id"]]]
+        congested_nearby = [n["name"] for n in nearby if n["level"] in ("heavy","severe")]
+        impact = ("Potential queue spillback toward " + ", ".join(congested_nearby)
+                  if r["queue"] >= 100 and congested_nearby
+                  else "Monitor nearby segments: " + ", ".join(n["name"] for n in nearby))
+        options = [
+            "Review signal timing with downstream capacity before changing a phase",
+            "Check incident and lane-blockage reports; verify before dispatching a response",
+            "Assess a managed diversion only after checking alternate-corridor capacity",
+        ]
+        if r["id"] == "krpuram":
+            options[0] = "Review merge flow and coordinate the junction with downstream capacity"
+        actions.append({"name":r["name"],"corridor":r["corridor"],"speed":r["speed"],
+                        "queue":r["queue"],"trend":r["trend"],"speed_change":r["speed_change"],
+                        "impact":impact,"options":options})
     return {"mode":"SYNTHETIC DEMO DATA","hour":hour,"tick":tick,
         "updated":(start+timedelta(minutes=tick*5)).isoformat(),"roads":rows,"links":LINKS,
         "average":round(sum(r["speed"] for r in rows)/len(rows),1),

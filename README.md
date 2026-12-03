@@ -21,6 +21,22 @@ Flow Bengaluru aims to connect those needs:
 
 Recommendations should be explainable. An official should be able to see the observed speed, estimated queue, traffic volume, and rule or model behind a suggestion.
 
+## Screenshots
+
+The screenshots show both app experiences with synthetic demo traffic.
+
+### For everyone
+
+![Public traffic overview](screenshots/public-overview.png)
+
+![Public corridor conditions](screenshots/public-corridor-table.png)
+
+### City operations
+
+![City operations bottleneck dashboard and response options](screenshots/city-operations-overview.png)
+
+![City operations corridor conditions](screenshots/city-operations-corridor-table.png)
+
 ## Choose a view
 
 The prominent view selector near the top of the app switches between two audiences. Both views use the same traffic snapshot, and advancing the demo interval updates both.
@@ -98,6 +114,56 @@ No real passenger, driver, vehicle, or location data is included.
 The intended next step is to replace the local simulator with a new traffic data flow on the existing Confluent resources. No Confluent connection is configured in this prototype, and no credentials should be added to source files.
 
 A possible streaming design:
+
+```mermaid
+flowchart LR
+  subgraph Sources["Potential traffic sources"]
+    Sensors["Road sensors and probe speeds"]
+    Counts["Traffic counts"]
+    Incidents["Incidents and road works"]
+    Signals["Signal state, where available"]
+  end
+
+  subgraph Confluent["Confluent Cloud"]
+    SpeedTopic[("traffic_speed_observations")]
+    CountTopic[("traffic_counts")]
+    IncidentTopic[("traffic_incidents")]
+    SignalTopic[("traffic_signal_state")]
+    Flink["Flink SQL: normalize events and build segment windows"]
+    StateTopic[("traffic_segment_state")]
+    Features[("traffic_segment_features")]
+    Model["Short-horizon congestion forecast"]
+    PredictionTopic[("traffic_predictions")]
+    Rules["Flink: explainable recommendation rules"]
+    RecommendationTopic[("traffic_recommendations")]
+  end
+
+  Sensors --> SpeedTopic
+  Counts --> CountTopic
+  Incidents --> IncidentTopic
+  Signals --> SignalTopic
+  SpeedTopic --> Flink
+  CountTopic --> Flink
+  IncidentTopic --> Flink
+  SignalTopic --> Flink
+  Flink --> StateTopic
+  Flink --> Features
+  Features --> Model
+  Model --> PredictionTopic
+  StateTopic --> Rules
+  IncidentTopic --> Rules
+  PredictionTopic --> Rules
+  Rules --> RecommendationTopic
+
+  StateTopic --> App["Traffic app API"]
+  PredictionTopic --> App
+  RecommendationTopic --> App
+  App --> Public["For everyone"]
+  App --> Officials["City operations"]
+```
+
+This diagram describes a target architecture. These topics, Flink statements, and model are not part of the current local prototype.
+
 
 1. **Sources:** Road sensor or probe speed observations, traffic counts, incident and road-work reports, and signal state where available.
 2. **Kafka topics:** Keep raw observations and incidents in separate topics with stable road-segment identifiers and event timestamps.

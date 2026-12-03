@@ -37,6 +37,12 @@ The screenshots show both app experiences with synthetic demo traffic.
 
 ![City operations corridor conditions](screenshots/city-operations-corridor-table.png)
 
+## Confluent Stream Lineage
+
+The deployed synthetic pipeline publishes road-segment observations to `traffic_speed_observations`, processes them with the `traffic-smoother-feed-segment-state` Flink statement, and writes current segment state to `traffic_segment_state`. The screenshot below shows this source-to-sink path in Confluent Cloud Stream Lineage.
+
+![Confluent Stream Lineage from traffic observations through Flink to segment state](screenshots/confluent-stream-lineage.png)
+
 ## Choose a view
 
 The prominent view selector near the top of the app switches between two audiences. Both views use the same traffic snapshot, and advancing the demo interval updates both.
@@ -109,9 +115,9 @@ Do not use the current route comparisons for travel decisions or the operator su
 
 No real passenger, driver, vehicle, or location data is included.
 
-## Planned Confluent and AI/ML architecture
+## Confluent pipeline and future architecture
 
-The intended next step is to replace the local simulator with a new traffic data flow on the existing Confluent resources. No Confluent connection is configured in this prototype, and no credentials should be added to source files.
+A synthetic producer now publishes Avro road-segment observations to the existing Confluent cluster. Flink classifies each observation and writes the latest state for each segment. The local web app still uses its local simulator; it is not yet consuming the Confluent serving topic. No live Bengaluru feed or managed source connector is connected, and credentials must not be added to source files.
 
 A possible streaming design:
 
@@ -162,7 +168,7 @@ flowchart LR
   App --> Officials["City operations"]
 ```
 
-This diagram describes a target architecture. These topics, Flink statements, and model are not part of the current local prototype.
+The first two topics and the Flink source-to-state pipeline shown above are deployed. The other sources, prediction and recommendation topics, model, and app integration are planned.
 
 
 1. **Sources:** Road sensor or probe speed observations, traffic counts, incident and road-work reports, and signal state where available.
@@ -187,7 +193,7 @@ A useful first data contract would include road segment ID, observation time, av
 ### Not implemented yet
 
 - Live traffic, incident, road-work, or signal feeds.
-- Confluent topic creation or Flink SQL.
+- Connecting the local app to `traffic_segment_state` through Lightning Tables.
 - A trained or evaluated machine-learning model.
 - Accurate geographic routing, turn-by-turn directions, or live ETAs.
 - Authentication, government user roles, or production deployment.

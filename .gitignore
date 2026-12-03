@@ -5,3 +5,7 @@ __pycache__/
 credentials.env
 .env
 *.env
+**/.terraform/
+**/terraform.tfstate
+**/terraform.tfstate.*
+**/*.tfplan

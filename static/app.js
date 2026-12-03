@@ -32,5 +32,6 @@ function render(d){
 }
 async function load(path,method){const r=await fetch(path,{method:method||"GET"});render(await r.json())}
 document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode").forEach(x=>x.classList.toggle("active",x===b));$("public-view").hidden=b.dataset.mode!=="public";$("officials-view").hidden=b.dataset.mode!=="officials"});
+if(new URLSearchParams(window.location.search).get("mode")==="officials")document.querySelector('.mode[data-mode="officials"]').click();
 $("advance").onclick=()=>load("/api/advance","POST");$("public-advance").onclick=()=>load("/api/advance","POST");
 $("journey").onchange=()=>load("/api/state");load("/api/state");
